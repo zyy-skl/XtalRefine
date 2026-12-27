@@ -1,4 +1,4 @@
-"""Windows end-to-end CLI and worker checks. No network or Python packages."""
+"""End-to-end CLI and worker checks. No network or Python packages."""
 import argparse
 import json
 import os
@@ -11,7 +11,9 @@ EXE = ROOT / "XtalRefine.exe"
 SAMPLE = ROOT / "examples" / "twin.ins"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--gpu", action="store_true", help="also require native GPU execution")
+parser.add_argument("--dll", type=Path, help="run a .NET build via dotnet instead of XtalRefine.exe")
 args = parser.parse_args()
+command = ["dotnet", str(args.dll.resolve())] if args.dll else [str(EXE)]
 if not __debug__:
     raise RuntimeError("Run without -O so checks remain enabled.")
 
@@ -20,7 +22,7 @@ def call(*argv, rc=0, stdin="", hide_gpu=False):
     env = os.environ.copy()
     if hide_gpu:
         env["CUDA_VISIBLE_DEVICES"] = "-1"
-    proc = subprocess.run([str(EXE), *map(str, argv)], input=stdin.encode("utf-8"),
+    proc = subprocess.run([*command, *map(str, argv)], input=stdin.encode("utf-8"),
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           env=env, cwd=temp, timeout=90)
     log = proc.stdout.decode("utf-8")
@@ -65,6 +67,8 @@ with TemporaryDirectory(prefix="XtalRefine tests ") as folder:
     assert not (temp/"strict.res").exists()
     assert "ERROR:" in call("--worker", "--backend", "gpu", hide_gpu=True, rc=2)
     assert "Falling back" not in call(SAMPLE, "--output", "host", "--backend", "cpu")
+    for suffix in (".cycles.csv", ".parameters.csv", ".res"):
+        assert (temp/("fallback" + suffix)).read_bytes() == (temp/("host" + suffix)).read_bytes()
     assert "ERROR:" in call(SAMPLE, "--backend", "invalid", "--output", "bad", rc=2)
     assert not (temp/"bad.res").exists()
     assert "Falling back" not in call(temp/"missing.ins", "--output", "missing", rc=2, hide_gpu=True)

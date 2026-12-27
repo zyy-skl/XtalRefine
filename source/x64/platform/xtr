@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Keep the caller's working directory and CUDA_VISIBLE_DEVICES unchanged.
+set -euo pipefail
+here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+if [[ $(uname -sm) != "Linux x86_64" ]]; then echo "Use a Linux x64 installation." >&2; exit 2; fi
+export DOTNET_ROOT="$here/.dotnet" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
+if [[ ! -x "$DOTNET_ROOT/dotnet" || ! -f "$here/app/XtalRefine.dll" ]]; then
+    echo "Missing runtime or application. Extract the complete Linux tar.gz with tar -xzf." >&2
+    exit 2
+fi
+exec "$DOTNET_ROOT/dotnet" "$here/app/XtalRefine.dll" "$@"

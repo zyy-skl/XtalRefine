@@ -214,8 +214,12 @@ public sealed class Gpu : IDisposable {
  public static void Compile(string path,string libraryDir,int capability) {
    if(Array.IndexOf(Targets,capability)<0)throw new ArgumentException("Expected SM target 86, 89 or 120.");
    libraryDir=Path.GetFullPath(libraryDir);
+#if XTR_LINUX
+   LinuxCuda.LoadCompiler(libraryDir);
+#else
    if(!File.Exists(Path.Combine(libraryDir,Nvrtc))||!SetDllDirectory(libraryDir))
      throw new Exception("Supply a CUDA 12.8 or 12.9 bin directory with "+Nvrtc+" and its matching builtins.");
+#endif
    int major,minor;
    if(nvrtcVersion(out major,out minor)!=0||major!=12||minor<8)
      throw new Exception("Build with CUDA 12.8 or 12.9 NVRTC for the multi-architecture package.");

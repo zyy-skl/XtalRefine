@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <PlatformTarget>ARM64</PlatformTarget>
+    <UseAppHost>false</UseAppHost>
+    <PlatformTarget Condition="'$(XtrBootstrap)' == 'true'">AnyCPU</PlatformTarget>
+    <DefineConstants Condition="'$(XtrBootstrap)' == 'true'">$(DefineConstants);XTR_ARM_CROSS_COMPILER</DefineConstants>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <!-- Framework-only build. No NuGet dependencies or remote package feed. -->
+    <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/*.cs" />
+    <EmbeddedResource Include="../src/kernels.cu" LogicalName="KernelSource" />
+    <None Include="../absorption_nist.csv;../anomalous_dispersion.csv;../scattering.csv;../spacegroups.dat;../LICENSE.txt"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../licenses/*" Link="licenses/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(XtrBootstrap)' != 'true' and '$(XtrKernelDir)' != ''">
+    <!-- build.sh puts only the requested, checked images in this fresh directory. -->
+    <EmbeddedResource Include="$(XtrKernelDir)/sm_*.cubin">
+      <LogicalName>KernelImage_$([System.String]::Copy('%(Filename)').Replace('_',''))</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <Target Name="RequireCubins" BeforeTargets="PrepareForBuild"
+          Condition="'$(XtrBootstrap)' != 'true' and '$(XtrKernelDir)' == ''">
+    <Error Text="Run bash linux/build.sh to compile CUDA targets with NVRTC." />
+  </Target>
+</Project>

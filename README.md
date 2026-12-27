@@ -8,6 +8,8 @@ This public beta is for evaluation. Check the termination reason, uncertainties,
 
 **Comparing with SHELXL?** The [comparison guide](docs/SHELXL_COMPARISON.md) shows how to match reflection indices, check difference maps and interpret changes in restraint strength. This build ranks Q peaks after local refinement and uses the same refined extrema in the listing, RES, CSV and CIF.
 
+The [Linux x64 build instructions](docs/BUILD.md#linux-x64-cli) cover the standalone CLI and worker with .NET 8. The optional [portable builds](source/README.md) extend CUDA coverage and add Linux ARM64. [Installer sources](packaging/README.md) cover Windows x64 and Debian packages for amd64 and arm64.
+
 ## Run the first example
 
 Download **XtalRefine-0.14.0-beta.1-windows-x64.zip** from Releases. Extract the whole folder and open PowerShell there. The package includes CPU support. A separate **windows-x64-cpu.zip** build omits CUDA images. For a source checkout, [build the executable](docs/BUILD.md) first.

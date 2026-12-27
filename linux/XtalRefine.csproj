@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <DefineConstants>$(DefineConstants);XTR_LINUX</DefineConstants>
+    <UseAppHost>false</UseAppHost>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/*.cs;LinuxCuda.cs" />
+    <EmbeddedResource Include="../src/kernels.cu" LogicalName="KernelSource" />
+    <None Include="../absorption_nist.csv;../anomalous_dispersion.csv;../scattering.csv;../spacegroups.dat;../LICENSE.txt"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../licenses/*" Link="licenses/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(KernelDir)' != ''">
+    <EmbeddedResource Include="$(KernelDir)/sm_86.cubin" LogicalName="KernelImage_sm86" />
+    <EmbeddedResource Include="$(KernelDir)/sm_89.cubin" LogicalName="KernelImage_sm89" />
+    <EmbeddedResource Include="$(KernelDir)/sm_120.cubin" LogicalName="KernelImage_sm120" />
+  </ItemGroup>
+</Project>

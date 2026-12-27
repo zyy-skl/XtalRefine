@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Installation](INSTALL.md) · [Validation](VALIDATION.md)
 
-Build on 64-bit Windows from the source archive or a checkout. Use a writable working directory. The portable runtime archive has no compiler scripts. No package restore is needed for the executable.
+For the Windows build, use a 64-bit Windows machine. See [Linux x64](#linux-x64-cli) for the standalone CLI and worker. Use a writable working directory. The portable runtime archive has no compiler scripts. No package restore is needed for the executable.
 
 ## Prerequisites
 
@@ -88,3 +88,47 @@ The checked-in tables are required at runtime. Keep `spacegroups.dat`, `scatteri
 
 The optional scripts under `scripts` document data provenance. Do not regenerate the tables during an ordinary build. The generators can overwrite tracked data. Use an isolated copy for this work. The symmetry generators use Gemmi 0.7.5, in the order `generate_spacegroups.py` then `generate_higher_spacegroups.py`. The absorption generator accepts a local source or fetches a hash-checked reference. The dispersion generator requires a separately supplied local program and the absorption grid.
 
+
+## Linux x64 CLI
+
+Use a Linux x86-64 host with Bash and the .NET 8 SDK. Run these commands from
+the source root. The CPU build needs no CUDA installation. Both variants copy
+the data tables and licenses alongside the DLL. Keep the output directory
+together when moving it to a host with the .NET 8 runtime.
+
+```bash
+bash linux/build.sh
+dotnet linux/bin/cpu/XtalRefine.dll --list-targets
+dotnet linux/bin/cpu/XtalRefine.dll examples/twin.ins --backend cpu --cycles 20 --output demo/twin
+python3 tests/cli.py --dll linux/bin/cpu/XtalRefine.dll
+```
+
+For a CUDA build, pass the directory containing CUDA 12.8 or 12.9
+`libnvrtc.so.12` and its matching builtins. The build compiles the same
+sm_86, sm_89 and sm_120 images as the Windows build. Compilation does
+not require a GPU. The final CLI loads `libcuda.so.1` from the system
+driver when it needs CUDA. It respects `CUDA_VISIBLE_DEVICES`.
+
+```bash
+bash linux/build.sh --cuda /usr/local/cuda/lib64
+dotnet linux/bin/cuda/XtalRefine.dll --list-targets
+python3 tests/cli.py --dll linux/bin/cuda/XtalRefine.dll
+
+# Require a compatible physical device for these checks.
+dotnet linux/bin/cuda/XtalRefine.dll --device-info
+python3 tests/cli.py --dll linux/bin/cuda/XtalRefine.dll --gpu
+```
+
+The existing `--backend auto` policy warns and uses CPU FP64 when CUDA
+initialization fails. Use `--backend gpu` for GPU measurements to prevent a
+CPU run from being counted as CUDA. Check the actual backend, accepted cycles
+and termination reason. Linux paths are case-sensitive. Keep input files
+unchanged throughout a run. Linux rechecks their content before publishing
+outputs because an open file handle does not prevent replacement by name.
+
+This build covers the CLI and worker. The Windows installer, Olex2 bridge and
+external mask tools are outside the scope of the Linux build.
+
+## Portable targets and installers
+
+The [portable build](../source/README.md) assembles separate x64 and Linux ARM64 trees outside the original Windows project. The portable variant includes CUDA 12 cuBLAS support for native FP64 and embedded targets for older GPUs. The [installer builders](../packaging/README.md) package the resulting archives with hardware and version reporting. The minimal Linux build above remains available without the portable packaging toolchain.

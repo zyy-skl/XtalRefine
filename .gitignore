@@ -5,6 +5,8 @@
 *.pdb
 *.zip
 .xtr-build-*/
+/linux/bin/
+/linux/obj/
 __pycache__/
 *.py[cod]
 .venv/
@@ -49,4 +51,7 @@ evaluation/
 !/examples/twin.hkl
 !/tests/data/*/m.ins
 !/tests/data/*/m.hkl
-
+*.deb
+/out/
+/archives/
+!/source/common/linux/global.json

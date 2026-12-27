@@ -207,7 +207,12 @@ StageWatch.Emit();
    if(args[0]=="--worker")return RunWorker(args);
    if(args[0]=="--compile-kernel"){if(args.Length!=4)throw new ArgumentException("--compile-kernel OUTPUT NVRTC_DIR 86|89|120");Gpu.Compile(args[1],args[2],int.Parse(args[3],CultureInfo.InvariantCulture));return 0;}
    if(args[0]=="--device-info"||args[0]=="--list-targets"){
-    Console.WriteLine("XtalRefine "+Version+" | Windows x64 | CPU FP64 | embedded CUDA: "+
+#if XTR_LINUX
+    const string platform="Linux x64";
+#else
+    const string platform="Windows x64";
+#endif
+    Console.WriteLine("XtalRefine "+Version+" | "+platform+" | CPU FP64 | embedded CUDA: "+
       (String.IsNullOrEmpty(Gpu.EmbeddedTargets)?"none":Gpu.EmbeddedTargets));
     if(args[0]=="--list-targets")return 0;
     using(var gpu=new Gpu())Console.WriteLine("GPU: "+gpu.Name+" | loaded sm_"+gpu.Capability+" | CUDA FP64");

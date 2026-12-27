@@ -9,7 +9,7 @@ namespace XtalRefine {
 // Library calls outside an input lease use a content check at commit.
 internal sealed class InputLease : IDisposable {
  [ThreadStatic] internal static InputLease Current;
- readonly Dictionary<string,FileStream> handles=new Dictionary<string,FileStream>(StringComparer.OrdinalIgnoreCase);
+ readonly Dictionary<string,FileStream> handles=new Dictionary<string,FileStream>(Environment.OSVersion.Platform==PlatformID.Win32NT?StringComparer.OrdinalIgnoreCase:StringComparer.Ordinal);
  public InputLease(){if(Current!=null)throw new InvalidOperationException("Nested input lease");Current=this;}
  internal FileStream Lock(string path){
   path=Path.GetFullPath(path);
@@ -28,7 +28,11 @@ public sealed partial class Model {
  internal string InsSha256,SqfSha256;
  private InputLease sourceLease;
  internal static string Digest(byte[] data){
+#if XTR_LINUX
+  return Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
+#else
   using(var s=new SHA256Cng())return BitConverter.ToString(s.ComputeHash(data)).Replace("-","").ToLowerInvariant();
+#endif
  }
  internal byte[] Snapshot(string file,out string hash){
   byte[] bytes;
@@ -58,7 +62,9 @@ public sealed partial class Model {
    throw new IOException("Input changed during refinement; refusing to publish. Reload "+path);
  }
  internal void ValidateSources(){
-  if(sourceLease!=null&&sourceLease==InputLease.Current)return;
+  // FileShare.Read does not exclude other writers or renames on Linux.
+  // Recheck the contents at publication even when we still hold the handles.
+  if(Environment.OSVersion.Platform==PlatformID.Win32NT&&sourceLease!=null&&sourceLease==InputLease.Current)return;
   RequireUnchanged(Input,InsSha256);RequireUnchanged(Hkl,HklSha256);
   RequireUnchanged(FabPath,FabSha256);RequireUnchanged(CompanionSqfPath,SqfSha256);
  }
